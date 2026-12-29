@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d1720">
+  <meta name="description" content="Crie litofanias 3D a partir de fotografias no seu computador. Exportação STL gratuita e offline.">
+  <title>LithoLab — fotos que ganham luz</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="mesh.js"></script>
+  <script defer src="studio-core.js"></script>
+  <script defer src="mesh-light.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="#inicio" aria-label="LithoLab, início"><span class="logo-icon">L<span>✦</span></span> Litho<span>Lab</span></a>
+    <div class="topright"><span class="dot"></span> Processamento 100% local <span class="separator"></span><span class="pill">Estúdio · Beta</span></div>
+  </header>
+
+  <main id="inicio" class="workspace">
+    <section class="intro studio-intro">
+      <div><div class="eyebrow">ESTÚDIO DE LITOFANIAS</div>
+        <h1>Da imagem à impressão.</h1>
+        <p>Ajuste sua foto, confira o modelo e baixe o STL.</p>
+      </div>
+      <div class="project-actions" aria-label="Arquivos de projeto">
+        <button id="project-open" type="button">Abrir projeto</button>
+        <button id="project-save" type="button">Salvar projeto</button>
+        <input id="project-file" type="file" accept=".json,application/json" hidden>
+      </div>
+    </section>
+    <nav class="mobile-navigation" aria-label="Navegação do estúdio"><a href="#settings">Ajustar imagem</a><a href="#preview">Ver modelo e exportar ↓</a></nav>
+
+    <div class="editor">
+      <aside id="settings" class="settings-panel" aria-label="Controles de litofania">
+        <div class="auto-settings">
+          <label><input id="auto-adjust" type="checkbox" checked> Ajuste automático de configurações</label>
+          <p id="auto-adjust-status" role="status" aria-live="polite">Preserva sua última escolha e ajusta parâmetros dependentes. A qualidade óptica depende de teste impresso.</p>
+        </div>
+        <details class="control-group" open><summary><span>Imagem<small>Foto, recorte e modo duplo</small></span></summary><div class="control-body">
+        <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Selecionar imagem">
+          <input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <div class="drop-badge">↥</div>
+          <div><strong>Arraste uma imagem aqui</strong><small>ou clique para procurar arquivos</small></div>
+        </div>
+        <div class="image-meta"><img id="source-thumb" alt="Imagem selecionada"><div><strong id="file-name">Imagem de demonstração</strong><small id="image-dim">Exemplo incluído para testar</small></div><span class="ready-circle">✓</span></div>
+
+        <details class="studio-section"><summary>Imagem dupla · experimental</summary>
+          <div class="check-row"><label><input id="double-image" type="checkbox"><span>Duas fotos em zigue-zague</span></label></div>
+          <p>A foto principal é a imagem A (vista pela esquerda); a segunda é B (pela direita). O modo usa painel plano com borda ≥ 2 mm. Faça uma amostra: pode haver mistura das imagens e perda de definição.</p>
+          <div id="double-controls" class="hidden">
+            <button id="dual-thin-walls" type="button">Usar parede fina · 0,6–1,2 mm</button>
+            <p id="dual-wall-status" role="status">O preto corresponde à espessura máxima da parede.</p>
+            <p>Um fundo preto também vira material. O ajuste fino reduz a espessura real, inclusive nas faixas separadoras. Pode deixar os tons escuros mais claros sob a luz; confira com uma amostra. Para editar os valores, abra Material e detalhes.</p>
+            <label>Imagem B — JPG, PNG ou WebP<input id="file-b" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <div class="image-meta"><img id="source-thumb-b" class="hidden" alt="Segunda imagem selecionada"><div><strong id="file-name-b">Nenhuma segunda imagem</strong><small id="image-dim-b">Envie uma foto para gerar o STL duplo.</small></div></div>
+            <button id="remove-image-b" type="button">Remover imagem B</button>
+            <label>Dimensionar as dobras por<select id="fold-mode"><option value="width">Largura do ciclo</option><option value="count">Quantidade de dobras</option></select></label>
+            <label id="fold-count-row" class="hidden">Quantidade de dobras<input id="fold-count" type="number" required min="2" max="80" step="1" value="17"></label>
+            <label id="fold-pitch-row">Largura de cada ciclo do zigue-zague (mm)<input id="fold-pitch" type="number" required min="3" max="40" step="0.5" value="16"></label>
+            <label>Inclinação das faces (graus)<input id="fold-angle" type="number" required min="30" max="65" step="1" value="45"></label>
+            <label>Faixa sem imagem nas cristas e vales (mm)<input id="fold-separator" type="number" required min="0.2" max="1.2" step="0.1" value="0.4"></label>
+            <p>Lâmina sanfonada aberta: frente e verso acompanham os V, inclusive no topo e na base. Tons gravados na espessura de cada parede. A faixa usa a espessura máxima, sem misturar as fotos. Não é uma barreira opaca. Faixas maiores reservam menos espaço para a imagem.</p>
+            <label>Rotação da imagem B<select id="rotation-b"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+            <label>Zoom do recorte B<input id="crop-zoom-b" type="range" min="1" max="4" step="0.05" value="1"></label>
+            <label>Posição horizontal B<input id="pan-x-b" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+            <label>Posição vertical B<input id="pan-y-b" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+            <p>As duas fotos usam o mesmo tamanho físico, espessuras e ajustes de tons. A largura do ciclo é ajustada para caber um número inteiro de dobras. Escoras continuam disponíveis; a alça plana não é compatível com o sanfonado aberto; os acessórios planos não se aplicam a este modo.</p>
+            <div class="calibration-coupons">
+              <strong>Testar a separação na impressão</strong>
+              <p>Baixe dois padrões complementares com a mesma inclinação, ciclo, faixa e espessuras. As fotos atuais permanecem no projeto. Compare sob a mesma luz, ângulo e exposição.</p>
+              <button id="dual-test-a" type="button">Teste A clara / B escura</button>
+              <button id="dual-test-b" type="button">Teste A escura / B clara</button>
+              <p id="dual-test-status" role="status"></p>
+            </div>
+          </div>
+        </details>
+        <details class="studio-section"><summary>Enquadramento</summary>
+          <label>Rotação<select id="rotation"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+          <label>Zoom do recorte<input id="crop-zoom" type="range" min="1" max="4" step="0.05" value="1"></label>
+          <label>Posição horizontal<input id="pan-x" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+          <label>Posição vertical<input id="pan-y" type="range" min="0" max="1" step="0.01" value="0.5"></label>
+        </details>
+        </div></details>
+
+        <details class="control-group" open><summary><span>Dimensões<small>Formato e medidas reais</small></span></summary><div class="control-body">
+        <div class="shape-toggle" aria-label="Formato da litofania">
+          <button id="flat-button" class="shape active" type="button" aria-pressed="true"><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M3 3h22v16H3z"/></svg><span>Plana</span></button>
+          <button id="curved-button" class="shape" type="button" aria-pressed="false"><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M7 3q15 8 0 16M17 3q15 8 0 16"/></svg><span>Curva</span></button>
+          <button id="heart-button" class="shape" type="button" aria-pressed="false"><span aria-hidden="true">♡</span><span>Coração</span></button>
+          <button id="circle-button" class="shape" type="button" aria-pressed="false"><span aria-hidden="true">◯</span><span>Circular / oval</span></button>
+          <button id="sphere-button" class="shape" type="button" aria-pressed="false"><span aria-hidden="true">◉</span><span>Esfera aberta</span></button>
+        </div>
+        <p id="shape-note" class="assembly-status">Medidas da imagem em milímetros. A borda é adicionada ao redor.</p>
+        <div class="field-row"><label for="width">Largura da imagem</label><div class="unit-field"><input id="width" type="number" required min="20" max="200" step="1" value="100"><span>mm</span></div></div>
+        <div class="field-row"><label for="target-height">Altura <small class="field-help">0 mantém a proporção</small></label><div class="unit-field"><input id="target-height" type="number" required min="0" max="400" value="0"><span>mm</span></div></div>
+        <div class="calculated">Altura resultante <strong id="auto-height">—</strong></div>
+        <div class="field-row"><label for="border">Borda estrutural</label><div class="unit-field"><input id="border" type="number" required min="0" max="8" step="0.5" value="2"><span>mm</span></div></div>
+        <div id="curve-row" class="range-row hidden"><div class="range-caption"><label for="curve">Curvatura</label><output id="curve-out">90°</output></div><input id="curve" type="range" min="20" max="180" step="5" value="90"></div>
+        </div></details>
+
+        <details class="control-group"><summary><span>Material e detalhes<small>Espessuras, resolução e filamento</small></span></summary><div class="control-body">
+        <div class="two-cols"><div class="field-stack"><label for="min-thickness">Mínima · áreas claras</label><div class="unit-field"><input id="min-thickness" type="number" required min="0.4" max="4" step="0.1" value="0.8"><span>mm</span></div></div><div class="field-stack"><label for="max-thickness">Máxima · áreas escuras</label><div class="unit-field"><input id="max-thickness" type="number" required min="1" max="8" step="0.1" value="3.0"><span>mm</span></div></div></div>
+        <div class="range-row"><div class="range-caption"><label for="pitch">Espaçamento da malha</label><output id="pitch-out">0,45 mm</output></div><input id="pitch" type="range" min="0.25" max="1.2" step="0.05" value="0.45"><div class="hint-pair"><span>Mais detalhes</span><span>Arquivo menor</span></div></div>
+        <details class="studio-section"><summary>Cor do filamento</summary>
+          <label>Cor sugerida<select id="filament-preset">
+            <option value="#ffffff">Branco</option><option value="#f3e4c8">Natural / marfim</option>
+            <option value="#d83b35">Vermelho</option><option value="#ed8b23">Laranja</option>
+            <option value="#f5d547">Amarelo</option><option value="#36945d">Verde</option>
+            <option value="#3879d5">Azul</option><option value="#9258b2">Roxo</option>
+            <option value="#ed91b4">Rosa</option><option value="#888888">Cinza</option>
+            <option value="#202020">Preto</option><option value="">Personalizada</option>
+          </select></label>
+          <label>Escolher cor personalizada<input id="filament-color" type="color" value="#ffffff"></label>
+          <p>Cor aplicada ao modelo 3D e à simulação com luz. Aparência aproximada: pigmento e translucidez variam por filamento. A cor fica salva no projeto e no perfil de material; o STL contém apenas a geometria.</p>
+        </details>
+        <details class="studio-section"><summary>Material e calibração</summary>
+          <p>Imprima a escala com o mesmo filamento e iluminação da peça. Meça o brilho de cada faixa (0–255) numa foto com exposição fixa. Use ponto decimal.</p>
+          <button id="calibration-download" type="button">Baixar escala de 8 espessuras</button>
+          <p id="calibration-labels"></p>
+          <label>Espessura em mm e brilho, uma dupla por linha<textarea id="calibration" rows="5" placeholder="3.0 25&#10;2.0 80&#10;0.8 220"></textarea></label>
+          <label>Nome do perfil<input id="preset-name" maxlength="60" value="Meu PLA"></label>
+          <button id="preset-save" type="button">Salvar perfil</button>
+          <label>Perfis salvos<select id="preset-list"><option value="">Selecione</option></select></label>
+          <button id="preset-load" type="button">Aplicar perfil</button>
+          <span id="preset-status" role="status"></span>
+        </details>
+        </div></details>
+
+        <details class="control-group"><summary><span>Tons da imagem<small>Contraste, brilho e meios-tons</small></span></summary><div class="control-body">
+        <div class="range-row"><div class="range-caption"><label for="contrast">Contraste</label><output id="contrast-out">1,00×</output></div><input id="contrast" type="range" min="0.5" max="2.5" step="0.05" value="1"></div>
+        <div class="range-row"><div class="range-caption"><label for="brightness">Brilho</label><output id="brightness-out">0</output></div><input id="brightness" type="range" min="-40" max="40" step="1" value="0"></div>
+        <div class="range-row"><div class="range-caption"><label for="gamma">Meios-tons</label><output id="gamma-out">1,00</output></div><input id="gamma" type="range" min="0.5" max="2" step="0.05" value="1"></div>
+        <div class="check-row"><label><input id="invert" type="checkbox"><span>Inverter tons</span></label><label><input id="flip" type="checkbox"><span>Espelhar imagem</span></label></div>
+        </div></details>
+
+
+        <details class="control-group"><summary><span>Suportes e acabamento<small>Escoras destacáveis e alça de chaveiro</small></span></summary><div class="control-body">
+        <details class="studio-section"><summary>Alça para chaveiro</summary>
+          <div class="check-row"><label><input id="keyring" type="checkbox"><span>Adicionar alça com furo para argola</span></label></div>
+          <label>Quina (vista de frente)<select id="keyring-corner"><option value="right">Superior direita</option><option value="left">Superior esquerda</option></select></label>
+          <label>Diâmetro livre do furo (mm)<input id="keyring-hole" type="number" required min="3" max="12" step="0.5" value="5"></label>
+          <label>Parede ao redor do furo (mm)<input id="keyring-rim" type="number" required min="1.2" max="4" step="0.1" value="2"></label>
+          <p>A alça fica acima da quina, unida à borda, e faz parte do STL principal. Usa a espessura máxima do painel. Para painel plano de imagem única com borda ≥ 2 mm; pode ser combinada com as escoras. Não disponível no modo sanfonado. Confira o encaixe da sua argola em uma amostra.</p>
+        </details>
+        <details class="studio-section"><summary>Escoras triangulares destacáveis</summary>
+          <div class="check-row"><label><input id="breakaway" type="checkbox" checked><span>Imprimir escoras junto com o painel plano</span></label></div>
+          <p>Duas escoras verticais, uma em cada lateral, com apoio para frente e para trás. Incluídas no 3D e no STL principal. Remova cortando as três pontes de cada lado após a impressão.</p>
+          <label>Altura das escoras (% do painel)<input id="support-height" type="number" required min="40" max="90" step="5" value="75"></label>
+          <label>Avanço para cada lado: frente e trás (mm)<input id="support-reach" type="number" required min="10" max="60" step="1" value="25"></label>
+          <label>Espessura das escoras (mm)<input id="support-wall" type="number" required min="0.8" max="3" step="0.1" value="1.2"></label>
+          <label>Altura solicitada de cada ponte de corte (mm)<input id="support-neck" type="number" required min="0.3" max="1.2" step="0.1" value="0.6"></label>
+          <label>Espaço para alicate entre painel e escora (mm)<input id="support-gap" type="number" required min="2" max="6" step="0.5" value="3"></label>
+          <p>Para painéis planos com borda ≥ 2 mm e altura externa ≥ 20 mm. A altura das pontes é arredondada para a malha e exibida no 3D. Teste uma peça pequena para conferir sustentação e corte.</p>
+        </details>
+        </div></details>
+        <details class="studio-section"><summary>Impressora e acessórios</summary>
+          <p>Volume útil X × Y × Z, em mm.</p>
+          <div class="printer-fields"><label>X<input id="bed-x" type="number" required min="10" max="2000" value="220"></label><label>Y<input id="bed-y" type="number" required min="10" max="2000" value="220"></label><label>Z<input id="bed-z" type="number" required min="10" max="2000" value="220"></label></div>
+          <p>Acessórios para painel plano com borda de pelo menos 2 mm. Imprima separadamente. Confira o encaixe com uma amostra.</p>
+          <label>Folga total do encaixe (mm)<input id="clearance" type="number" required min="0.1" max="2" step="0.1" value="0.4"></label>
+          <label>Largura do suporte de iluminação (mm)<input id="led-width" type="number" required min="3" max="20" step="0.5" value="10"></label>
+          <button id="heart-stand-download" type="button">Baixar base para coração</button>
+          <p>Base separada com berço que acompanha o contorno inferior do coração. Usa a folga de encaixe acima e a profundidade dos pés abaixo. Possui apoio para frente e para trás; teste o encaixe antes da impressão final.</p>
+          <button id="frame-download" type="button">Baixar moldura aberta no topo</button>
+          <button id="base-download" type="button">Baixar base com dois canais</button>
+          <label>Profundidade dos pés / base do coração (frente + trás, mm)<input id="feet-depth" type="number" required min="40" max="160" step="1" value="80"></label>
+          <button id="feet-download" type="button">Baixar par de pés laterais para moldura</button>
+          <p>Encaixe um pé em cada extremidade inferior da moldura plana. Cada pé tem 20 mm de largura, apoio para frente e para trás e canal central de 10 mm de altura. O STL contém os dois pés, separados e deitados para impressão. Use a mesma folga ao gerar a moldura e os pés.</p>
+        </details>
+
+        <button class="reset" id="reset" type="button">↺ Restaurar valores padrão</button>
+      </aside>
+
+      <section id="preview" class="preview-panel" aria-label="Prévia e exportação">
+        <div class="preview-top"><div><span class="kicker">PRÉ-VISUALIZAÇÃO</span><h2>Seu modelo 3D</h2></div><span class="status"><span class="status-led"></span><span id="status-label" role="status">Pronto para exportar</span></span></div>
+        <div class="check-row assembly-toggle"><label><input id="show-supports" type="checkbox" checked><span>Mostrar base ou acessórios compatíveis no 3D</span></label></div>
+        <p id="assembly-status" class="assembly-status" role="status">Prévia montada. Painel, moldura e par de pés são baixados em STLs separados.</p>
+        <div id="double-camera" class="studio-section hidden"><button id="view-relief" type="button">Ver relevo no verso</button><button id="view-left" type="button">Ver pela esquerda · A</button><button id="view-right" type="button">Ver pela direita · B</button><div class="check-row"><label><input id="dual-diagnostic" type="checkbox"><span>Identificar faces: A azul · B laranja · separação cinza</span></label></div><p>O 3D mostra a geometria sólida, como no modo de foto única. O relevo das fotos fica no verso; as faces da frente são planas. Gire o modelo ou use “Ver relevo no verso”. As cores de identificação são opcionais.</p></div>
+        <details class="studio-section light-3d" open><summary>Luz e translucidez no 3D</summary>
+          <div class="check-row"><label><input id="light-3d" type="checkbox" checked><span>Simular luz através da peça</span></label></div>
+          <div class="check-row"><label><input id="inspection-light" type="checkbox" checked><span>Iluminação de inspeção (ambiente e luzes de apoio)</span></label></div>
+          <p>Desmarque para usar apenas a luz de teste, sem iluminação auxiliar nem cores de identificação. Com as duas opções desligadas, a peça fica escura.</p>
+          <p id="geometry-light-status" role="status">Aguardando o modelo para calcular a luz.</p>
+          <div class="light-controls">
+            <label>Intensidade da luz<input id="light-intensity" type="range" min="0.2" max="2" step="0.05" value="1"></label>
+            <label>Translucidez<input id="translucency" type="range" min="0.2" max="2" step="0.05" value="1"></label>
+            <label>Posição da luz<input id="light-angle" type="range" min="-180" max="180" step="5" value="0"><small>Centro: lado de trás do painel. Extremos: lado da frente. A luz fica fixa enquanto você gira a câmera.</small></label>
+            <label>Cor da luz<input id="light-color" type="color" value="#fff7de"></label>
+          </div>
+          <p>Luz calculada atravessando os triângulos do modelo, incluindo outras paredes no caminho. Aproximação por vértice, sem espalhamento interno do material. Desative para inspecionar a geometria sólida.</p>
+        </details>
+        <div class="viewer" id="viewer">
+          <canvas id="glcanvas" aria-label="Visualização tridimensional da litofania"></canvas>
+          <div class="viewer-badge">VISTA 3D <span>•</span> Arraste para girar · Role para ampliar</div>
+          <button type="button" class="recenter" id="recenter" title="Redefinir câmera" aria-label="Redefinir câmera">⤾</button>
+          <div id="viewer-fallback" class="viewer-fallback hidden">A prévia 3D requer WebGL2. O STL e a prévia iluminada continuam disponíveis.</div>
+        </div>
+        <figure id="fold-section" class="fold-section hidden">
+          <figcaption>Corte horizontal da lâmina · verde = material, escuro = espaço aberto</figcaption>
+          <canvas id="fold-section-canvas" width="1000" height="200" aria-label="Corte na meia altura do modelo, mostrando a parede sanfonada e os espaços entre as dobras"></canvas>
+          <p>Seção da geometria gerada, sem as escoras. O corte mostra as paredes; não simula o trajeto da luz.</p>
+        </figure>
+        <div class="specs"><div><span>DIMENSÕES EXTERNAS</span><strong id="measure">—</strong></div><div><span>TRIÂNGULOS</span><strong id="triangles">—</strong></div><div><span>PLA ESTIMADO</span><strong id="grams">—</strong></div><div><span>ARQUIVO STL</span><strong id="filesize">—</strong></div></div>
+        <div id="alert" class="alert hidden" role="status"></div>
+        <div class="export-area"><div class="export-copy"><strong>Pronto para sua impressora</strong><small>STL em milímetros · inclui alça e escoras quando ativadas</small></div><button id="download" class="download" type="button"><span>↓</span> Baixar STL</button></div>
+        <details class="simulation-panel"><summary>Comparar imagens e simular iluminação <span>Prévia aproximada</span></summary>
+        <div class="preview-secondary"><div class="backlight-header"><div><span class="kicker">SIMULAÇÃO</span><h3>Com luz por trás</h3></div><span class="sim-badge">PRÉVIA APROXIMADA</span></div><div class="comparison">
+          <figure><figcaption>Foto enquadrada</figcaption><div class="light-frame"><canvas id="original-preview"></canvas></div></figure>
+          <figure><figcaption>Imagem tratada</figcaption><div class="light-frame"><canvas id="treated-preview"></canvas></div></figure>
+          <figure><figcaption id="light-caption">Com luz</figcaption><div class="light-frame"><canvas id="light-preview" aria-label="Simulação do contraste quando iluminado"></canvas></div></figure></div>
+          <div class="studio-section light-controls"><label>Zoom sincronizado<input id="preview-zoom" type="range" min="1" max="4" step="0.1" value="1"></label></div><p>O efeito final depende do PLA, da cor, da iluminação e do fatiamento.</p></div>
+        <div id="double-previews" class="preview-secondary hidden">
+          <div class="comparison double-comparison">
+            <figure><figcaption>Imagem-alvo A · esquerda</figcaption><div class="light-frame"><canvas id="double-preview-a" aria-label="Imagem-alvo A iluminada, isolada"></canvas></div></figure>
+            <figure><figcaption>Imagem-alvo B · direita</figcaption><div class="light-frame"><canvas id="double-preview-b" aria-label="Imagem-alvo B iluminada, isolada"></canvas></div></figure>
+          </div>
+          <p>Referências isoladas, sem simular a mistura entre imagens. O resultado óptico depende do ângulo, da iluminação e da impressão; a troca limpa entre fotos ainda precisa de validação física.</p>
+        </div>
+        </details>
+        <div class="recommendation"><div class="tips-icon">✳</div><p><strong>Perfil inicial sugerido para AD5X:</strong> PLA branco, bico 0,4 mm, camada de 0,12 mm, preenchimento 100% e brim. Confira a orientação e as dimensões no fatiador antes de imprimir.</p></div>
+      </section>
+    </div>
+    <footer><span>LithoLab · Software gratuito · Suas imagens não saem do seu dispositivo.</span><span>Feito para transformar memórias em matéria.</span></footer>
+  </main>
+</body>
+</html>

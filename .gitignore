@@ -1,0 +1,27 @@
+# Exports locais e arquivos gerados
+*.stl
+*.3mf
+*.litholab.json
+
+# Node / IDEs / sistema
+node_modules/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Planejamento interno e arquivos privados de agentes de IA
+# (AGENTS.md permanece permitido no repositório)
+.plan/
+*.plan
+.claude/
+.codex/
+.cursor/
+.windsurf/
+.gemini/
+.orca/
+.spannercg/
+.ai-memory.toml
+CLAUDE.local.md
